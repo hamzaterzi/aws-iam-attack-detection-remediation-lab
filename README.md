@@ -1,62 +1,114 @@
-# AWS IAM Attack Detection & Auto Remediation Lab
+# AWS IAM Attack Detection & Automated Remediation Lab
 
-## Overview
+## 🚨 Overview
 
-This project demonstrates an end-to-end AWS security workflow for detecting and automatically remediating malicious IAM activity.
+This project simulates a real-world IAM attack scenario and demonstrates how malicious activity can be detected and automatically remediated using AWS-native services.
 
-The lab simulates an attack scenario where an attacker gains access to an EC2 instance role and attempts to create a malicious IAM user for persistence. The activity is captured by CloudTrail, matched by EventBridge rules, and remediated automatically by a Lambda function.
+An attacker attempts to establish persistence through IAM user creation and privilege escalation — the system detects and neutralizes the threat in near real-time.
 
-## Architecture
+---
 
-CloudTrail → EventBridge → Lambda → IAM Cleanup
+## 🏗 Architecture
 
-## Modules Covered
+CloudTrail → EventBridge → Lambda → IAM Remediation
 
-- IAM privilege escalation via EC2 instance role
-- CloudTrail-based IAM activity monitoring
-- EventBridge rules for IAM threat detection
-- Lambda-based automatic remediation
-- End-to-end attack simulation and validation
+- CloudTrail logs IAM API calls  
+- EventBridge filters suspicious events  
+- Lambda executes automated response  
 
-## Attack Scenario
+---
 
-The attack was simulated from an EC2 instance with an attached high-privilege role.
+## ⚔️ Attack Simulation
 
-Tested IAM actions included:
+The attack was executed from an EC2 instance using an elevated IAM role (`ec2-admin-role`).
 
-- `CreateUser`
-- `CreateAccessKey`
-- `AttachUserPolicy`
+Actions performed:
 
-## Observed Behavior
+- Create IAM user (`evil-user`)
+- Attempt access key creation
+- Attempt privilege escalation via policy attachment
 
-- IAM user creation initially succeeded
-- The malicious user was automatically deleted within seconds
-- Access key creation failed because the user no longer existed
-- Policy attachment failed because the user no longer existed
+```bash
+aws iam create-user --user-name evil-user
 
-## Key Findings
+🧠 Detection Logic
 
-- Detection worked in near real-time
-- Remediation occurred before attacker persistence
-- EventBridge and Lambda provided effective security automation
-- IAM user lifecycle could be automatically controlled after detection
+Suspicious IAM activity is detected via EventBridge rules based on CloudTrail events.
 
-## Skills Demonstrated
+Monitored API calls:
 
-- AWS IAM security
-- CloudTrail monitoring
-- Event-driven detection with EventBridge
-- Lambda-based remediation
-- Attack simulation and validation
+CreateUser
 
-## Current Scope
+CreateAccessKey
 
-This repository contains notes, findings, and basic supporting artifacts for the lab.
+AttachUserPolicy
 
-## Planned Improvements
+PutUserPolicy
 
-- Expand detection coverage for additional IAM actions
-- Add alerting via SNS/email
-- Add centralized dashboards or visualization
-- Refine Lambda logic and detection filtering
+Example rule:
+{
+  "source": ["aws.iam"],
+  "detail-type": ["AWS API Call via CloudTrail"],
+  "detail": {
+    "eventName": ["CreateUser"]
+  }
+}🤖 Automated Remediation
+
+Once detected:
+
+Event is sent to Lambda
+
+Username is extracted
+
+IAM user is deleted immediately
+
+iam.delete_user(UserName=username)
+📊 Results
+
+IAM user creation initially succeeded
+
+Detection triggered within seconds
+
+User automatically deleted
+
+Persistence attempts failed
+
+👉 Attacker could not maintain access
+
+🔐 Security Impact
+
+Real-time IAM threat detection
+
+Automated incident response
+
+Reduced attacker dwell time
+
+Fully serverless architecture
+
+⚠️ Limitations
+
+False positives possible without filtering
+
+Initial action is not prevented (reactive model)
+
+Requires strict IAM permission design
+
+📁 Project Structure
+notes/
+  attack-simulation.md
+  detection-behavior.md
+  lambda-remediation.md
+
+findings/
+  attack-results.md
+
+scripts/
+  lambda_function.py
+  lambda-remediation-policy.json
+  trust-policy.json
+🧩 Conclusion
+
+This lab demonstrates a practical approach to detecting and responding to IAM-based attacks using AWS-native tooling.
+
+It highlights how automation can significantly reduce risk in cloud environments.
+
